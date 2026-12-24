@@ -14,6 +14,28 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
+        DispatcherUnhandledException += (_, args) =>
+        {
+            args.Handled = true;
+            System.Windows.MessageBox.Show(
+                $"Oops! Error:\n{args.Exception.Message}",
+                "Claude Desktop Pet",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        };
+
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception ex)
+            {
+                System.Windows.MessageBox.Show(
+                    $"Fatal error:\n{ex.Message}",
+                    "Claude Desktop Pet",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        };
+
         _petWindow = new PetWindow();
         _petWindow.ExitRequested += ShutdownApp;
         _petWindow.Show();
