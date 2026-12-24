@@ -28,6 +28,10 @@ Inspired by Desktop Goose — roams your screen, drops his hat onto the taskbar,
 
 **English** • [Русский](#-русский)
 
+<br/>
+
+<img src="assets/demo.gif" alt="Claude Desktop Pet demo" width="720" />
+
 </div>
 
 ---
