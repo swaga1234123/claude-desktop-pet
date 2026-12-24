@@ -10,6 +10,11 @@
     <AssemblyName>ClaudeDesktopPet</AssemblyName>
     <RootNamespace>ClaudeDesktopPet</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DefaultItemExcludes>$(DefaultItemExcludes);github-upload\**;dist\**</DefaultItemExcludes>
   </PropertyGroup>
 
 </Project>
