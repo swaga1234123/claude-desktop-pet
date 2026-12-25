@@ -14,7 +14,7 @@
     <SelfContained>true</SelfContained>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
-    <DefaultItemExcludes>$(DefaultItemExcludes);github-upload\**;dist\**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);github-upload\**;dist\**;CozyDesk\**;BlockBox3D\**</DefaultItemExcludes>
   </PropertyGroup>
 
 </Project>
