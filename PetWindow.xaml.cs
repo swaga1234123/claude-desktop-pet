@@ -25,6 +25,7 @@ public partial class PetWindow : Window
 
     private readonly HatWindow _hatWindow = new();
     private readonly NotepadWindow _notepadWindow = new();
+    private readonly EffectsWindow _effectsWindow = new();
     private readonly ActivityMonitor _monitor = new();
     private readonly DispatcherTimer _loopTimer = new();
     private readonly DispatcherTimer _activityTimer = new();
@@ -76,6 +77,16 @@ public partial class PetWindow : Window
     private string _pullMessage = string.Empty;
     private string _pullMood = "sassy";
     private double _visibilityCheckTimer;
+
+    private string _hatStyle = "red";
+    private bool _isSleeping;
+    private bool _manualSleep;
+    private bool _isTrollGrab;
+    private double _footprintTimer;
+    private double _snowballCountdown = 95;
+    private double _trollCursorCountdown = 140;
+    private double _sleepBubbleTimer;
+    private double _musicJumpTimer;
 
     // Jump bounce offset
     private double _jumpOffset;
@@ -133,6 +144,7 @@ public partial class PetWindow : Window
 
         Loaded += (_, _) =>
         {
+            _effectsWindow.Show();
             Say(Loc.SayHi, 2.8);
             Topmost = true;
         };
@@ -153,6 +165,7 @@ public partial class PetWindow : Window
         _moodResetTimer.Stop();
         _hatWindow.Close();
         _notepadWindow.Close();
+        _effectsWindow.Close();
         base.OnClosed(e);
     }
 
@@ -175,17 +188,142 @@ public partial class PetWindow : Window
 
     #region Public Actions
 
+    public void SetHatStyle(string style)
+    {
+        _hatStyle = style;
+        _hatWindow.SetHatStyle(style);
+
+        HeadHat.Visibility = Visibility.Collapsed;
+        HeadGlasses.Visibility = Visibility.Collapsed;
+        HeadWinterHatGroup.Visibility = Visibility.Collapsed;
+        HeadPartyHatGroup.Visibility = Visibility.Collapsed;
+
+        if (_hatState != HatState.OnHead)
+            return;
+
+        switch (style)
+        {
+            case "purple":
+                HeadHat.Visibility = Visibility.Visible;
+                HeadWinterHatGroup.Visibility = Visibility.Visible;
+                ColorHeadWinterHat(
+                    System.Windows.Media.Color.FromRgb(139, 92, 246),
+                    System.Windows.Media.Color.FromRgb(155, 115, 250),
+                    System.Windows.Media.Color.FromRgb(196, 181, 253));
+                break;
+            case "party":
+                HeadHat.Visibility = Visibility.Visible;
+                HeadPartyHatGroup.Visibility = Visibility.Visible;
+                break;
+            case "glasses":
+                HeadGlasses.Visibility = Visibility.Visible;
+                break;
+            default:
+                HeadHat.Visibility = Visibility.Visible;
+                HeadWinterHatGroup.Visibility = Visibility.Visible;
+                ColorHeadWinterHat(
+                    System.Windows.Media.Color.FromRgb(217, 41, 41),
+                    System.Windows.Media.Color.FromRgb(229, 57, 53),
+                    System.Windows.Media.Color.FromRgb(235, 83, 83));
+                break;
+        }
+    }
+
+    private void ColorHeadWinterHat(System.Windows.Media.Color main, System.Windows.Media.Color tip, System.Windows.Media.Color hi)
+    {
+        var bMain = new System.Windows.Media.SolidColorBrush(main);
+        var bTip = new System.Windows.Media.SolidColorBrush(tip);
+        var bHi = new System.Windows.Media.SolidColorBrush(hi);
+        HeadHatPart1.Fill = bMain;
+        HeadHatPart2.Fill = bMain;
+        HeadHatPart3.Fill = bMain;
+        HeadHatPart4.Fill = bMain;
+        HeadHatPart5.Fill = bTip;
+        HeadHatPart6.Fill = bMain;
+        HeadHatHi1.Fill = bHi;
+        HeadHatHi2.Fill = bHi;
+    }
+
+    public void ThrowSnowballNow()
+    {
+        if (_isSleeping) return;
+        var work = SystemParameters.WorkArea;
+        double startX = Left + Width * 0.5;
+        double startY = Top + Height * 0.5;
+        double targetX = work.Left + 80 + _rng.NextDouble() * (work.Width - 160);
+        double targetY = work.Top + 80 + _rng.NextDouble() * (work.Height - 160);
+
+        _facing = targetX >= startX ? 1 : -1;
+        BodyScale.ScaleX = _facing;
+        _effectsWindow.LaunchSnowball(startX, startY, targetX, targetY);
+        Say(Loc.SaySnowball, 1.5);
+        TriggerJump(140);
+    }
+
+    public void StealCursorNow()
+    {
+        if (_isSleeping || !NativeMethods.GetCursorPos(out var pt)) return;
+
+        var work = SystemParameters.WorkArea;
+        _isTrollGrab = true;
+        _isGrabbingCursor = true;
+        _grabProgress = 0;
+
+        _grabStartCursorX = pt.X;
+        _grabStartCursorY = pt.Y;
+        _lastSetCursorX = pt.X;
+        _lastSetCursorY = pt.Y;
+
+        var source = PresentationSource.FromVisual(this);
+        double dpiX = source?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
+        double dpiY = source?.CompositionTarget?.TransformToDevice.M22 ?? 1.0;
+
+        double targetDipX = pt.X / dpiX < work.Left + work.Width * 0.5
+            ? work.Right - 140
+            : work.Left + 140;
+        double targetDipY = work.Top + 120 + _rng.NextDouble() * Math.Max(100, work.Height - 240);
+
+        _grabTargetX = targetDipX * dpiX;
+        _grabTargetY = targetDipY * dpiY;
+        Say(Loc.SayCatchMe, 2.2);
+        SetEyes("sassy");
+        _moodResetTimer.Stop();
+        _moodResetTimer.Interval = TimeSpan.FromSeconds(2.6);
+        _moodResetTimer.Start();
+    }
+
+    public void ToggleSleepMode()
+    {
+        _manualSleep = !_manualSleep;
+        _isSleeping = _manualSleep;
+        if (_isSleeping)
+        {
+            SetEyes("sleep");
+            Say(Loc.SaySleep, 3.0);
+        }
+        else
+        {
+            SetEyes("normal");
+            BodyTilt.Angle = 0;
+            TriggerJump(160);
+        }
+    }
+
     public void DropHatNow()
     {
         if (_hatState != HatState.OnHead)
             return;
 
+        _isSleeping = false;
+        _manualSleep = false;
         _hatState = HatState.Falling;
         _hatBounces = 0;
         _grabDoneOnceThisDrop = false;
         _grabCooldown = 1.2;
 
         HeadHat.Visibility = Visibility.Collapsed;
+        HeadGlasses.Visibility = Visibility.Collapsed;
+        _hatWindow.SetHatStyle(_hatStyle);
 
         var work = SystemParameters.WorkArea;
         var startPos = GetHeadHatWindowPos();
@@ -275,10 +413,17 @@ public partial class PetWindow : Window
 
         UpdateJumpPhysics(dt);
         UpdateBlinking(dt);
+        _effectsWindow.Step(dt);
+
+        bool nightHour = DateTime.Now.Hour >= 22 || DateTime.Now.Hour < 7;
+        bool shouldAutoSleep = nightHour && NativeMethods.GetIdleTime() > TimeSpan.FromMinutes(2) && _hatState == HatState.OnHead && _pullState == PullState.None;
+        _isSleeping = _manualSleep || shouldAutoSleep;
 
         if (!_isDragging)
         {
-            if (_pullState != PullState.None)
+            if (_isSleeping)
+                UpdateSleeping(dt);
+            else if (_pullState != PullState.None)
                 UpdatePullingNotepad(dt);
             else
                 UpdateRoaming(dt);
@@ -287,6 +432,40 @@ public partial class PetWindow : Window
         UpdateHatPhysics(dt);
         UpdateCursorGrab(dt);
         UpdateAutoHatDrop(dt);
+        UpdateRandomFun(dt);
+    }
+
+    private void UpdateSleeping(double dt)
+    {
+        SetEyes("sleep");
+        BodyTilt.Angle = 7 + Math.Sin(_animTime * 1.4) * 1.5;
+        AnimateLegs(walking: false, fast: false);
+        _sleepBubbleTimer -= dt;
+        if (_sleepBubbleTimer <= 0)
+        {
+            _sleepBubbleTimer = 4.2;
+            Say(Loc.SaySleep, 2.2);
+        }
+    }
+
+    private void UpdateRandomFun(double dt)
+    {
+        if (!_autoEventsEnabled || _isSleeping || _isDragging || _hatState != HatState.OnHead || _pullState != PullState.None)
+            return;
+
+        _snowballCountdown -= dt;
+        if (_snowballCountdown <= 0)
+        {
+            _snowballCountdown = 85 + _rng.NextDouble() * 75;
+            ThrowSnowballNow();
+        }
+
+        _trollCursorCountdown -= dt;
+        if (_trollCursorCountdown <= 0)
+        {
+            _trollCursorCountdown = 150 + _rng.NextDouble() * 110;
+            StealCursorNow();
+        }
     }
 
     private void UpdatePullingNotepad(double dt)
@@ -453,6 +632,14 @@ public partial class PetWindow : Window
                 BodyScale.ScaleX = _facing;
             }
 
+            // Leave subtle pixel footprints while walking!
+            _footprintTimer += dt;
+            if (_footprintTimer >= 0.24)
+            {
+                _footprintTimer = 0;
+                _effectsWindow.AddFootprint(Left + Width * 0.5, Top + Height - 7);
+            }
+
             // Show shadow fainter when roaming higher above taskbar
             double heightRatio = Math.Clamp((Top - minY) / Math.Max(1, maxY - minY), 0, 1);
             GroundShadow.Opacity = 0.08 + 0.17 * heightRatio;
@@ -461,6 +648,22 @@ public partial class PetWindow : Window
             Canvas.SetTop(LeftArm, 48 + Math.Sin(_animTime * 12) * 2.0);
             Canvas.SetTop(RightArm, 48 - Math.Sin(_animTime * 12) * 2.0);
             AnimateLegs(walking: true, fast: false);
+        }
+        else if (_monitor.IsAudioPlayingNow && _hatState == HatState.OnHead)
+        {
+            // Dance to music / YouTube!
+            BodyTilt.Angle = Math.Sin(_animTime * 11.5) * 6.5;
+            Canvas.SetTop(LeftArm, 45 + Math.Sin(_animTime * 11.5) * 5);
+            Canvas.SetTop(RightArm, 45 - Math.Sin(_animTime * 11.5) * 5);
+            AnimateLegs(walking: true, fast: true);
+            _musicJumpTimer -= dt;
+            if (_musicJumpTimer <= 0)
+            {
+                _musicJumpTimer = 1.6 + _rng.NextDouble() * 1.4;
+                TriggerJump(115);
+                if (_rng.NextDouble() < 0.25)
+                    Say(Loc.SayVibing, 1.6);
+            }
         }
         else
         {
@@ -631,8 +834,8 @@ public partial class PetWindow : Window
             if (t >= 1.0)
             {
                 _hatWindow.Hide();
-                HeadHat.Visibility = Visibility.Visible;
                 _hatState = HatState.OnHead;
+                SetHatStyle(_hatStyle);
                 _hatFallCountdown = 65 + _rng.NextDouble() * 55;
                 SetEyes("happy");
                 _moodResetTimer.Stop();
@@ -721,6 +924,7 @@ public partial class PetWindow : Window
         if (t >= 1.0)
         {
             _isGrabbingCursor = false;
+            _isTrollGrab = false;
         }
     }
 
@@ -734,6 +938,7 @@ public partial class PetWindow : Window
         EyesHappy.Visibility = Visibility.Collapsed;
         EyesSad.Visibility = Visibility.Collapsed;
         EyesSassy.Visibility = Visibility.Collapsed;
+        EyesSleep.Visibility = Visibility.Collapsed;
 
         switch (mood)
         {
@@ -748,6 +953,10 @@ public partial class PetWindow : Window
             case "jealous":
             case "funny":
                 EyesSassy.Visibility = Visibility.Visible;
+                break;
+            case "sleep":
+            case "sleepy":
+                EyesSleep.Visibility = Visibility.Visible;
                 break;
             default:
                 EyesNormal.Visibility = Visibility.Visible;
@@ -844,6 +1053,33 @@ public partial class PetWindow : Window
         var noteItem = new System.Windows.Controls.MenuItem { Header = Loc.MenuOpenNotepad };
         noteItem.Click += (_, _) => ShowRandomNoteNow();
         menu.Items.Add(noteItem);
+
+        var snowItem = new System.Windows.Controls.MenuItem { Header = Loc.MenuThrowSnowball };
+        snowItem.Click += (_, _) => ThrowSnowballNow();
+        menu.Items.Add(snowItem);
+
+        var trollItem = new System.Windows.Controls.MenuItem { Header = Loc.MenuTrollCursor };
+        trollItem.Click += (_, _) => StealCursorNow();
+        menu.Items.Add(trollItem);
+
+        var sleepItem = new System.Windows.Controls.MenuItem { Header = Loc.MenuToggleSleep };
+        sleepItem.Click += (_, _) => ToggleSleepMode();
+        menu.Items.Add(sleepItem);
+
+        var hatMenu = new System.Windows.Controls.MenuItem { Header = Loc.MenuHatStyle };
+        var hatRed = new System.Windows.Controls.MenuItem { Header = Loc.HatRed };
+        hatRed.Click += (_, _) => SetHatStyle("red");
+        var hatPurple = new System.Windows.Controls.MenuItem { Header = Loc.HatPurple };
+        hatPurple.Click += (_, _) => SetHatStyle("purple");
+        var hatParty = new System.Windows.Controls.MenuItem { Header = Loc.HatParty };
+        hatParty.Click += (_, _) => SetHatStyle("party");
+        var hatGlasses = new System.Windows.Controls.MenuItem { Header = Loc.HatGlasses };
+        hatGlasses.Click += (_, _) => SetHatStyle("glasses");
+        hatMenu.Items.Add(hatRed);
+        hatMenu.Items.Add(hatPurple);
+        hatMenu.Items.Add(hatParty);
+        hatMenu.Items.Add(hatGlasses);
+        menu.Items.Add(hatMenu);
 
         menu.Items.Add(new Separator());
 
