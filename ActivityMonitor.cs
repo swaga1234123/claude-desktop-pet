@@ -21,7 +21,11 @@ internal sealed class ActivityMonitor
     private DateTime _lastNoteTime = DateTime.UtcNow;
     private DateTime _nextRandomNoteTime;
     private DateTime _lastCategoryTime = DateTime.MinValue;
+    private DateTime _lastMusicNoteTime = DateTime.MinValue;
+    private DateTime _lastNightNoteTime = DateTime.MinValue;
     private string _lastCategory = string.Empty;
+
+    public bool IsAudioPlayingNow { get; private set; }
 
     private static readonly HashSet<string> GameProcesses = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -63,6 +67,7 @@ internal sealed class ActivityMonitor
         bool isDiscordRunning = IsProcessRunning("Discord", "DiscordPTB", "DiscordCanary");
         string procName = GetForegroundProcessName();
         string title = NativeMethods.GetForegroundWindowTitle();
+        IsAudioPlayingNow = IsOtherAudioPlaying();
 
         // First tick: record baseline state so we NEVER trigger falsely on startup!
         if (!_initialized)
@@ -154,6 +159,27 @@ internal sealed class ActivityMonitor
             return;
         }
 
+        // 4.5 Late night sleep reminder (22:00 - 06:59)
+        int hour = DateTime.Now.Hour;
+        if ((hour >= 22 || hour < 7) && (now - _lastNightNoteTime) > TimeSpan.FromMinutes(15) &&
+            (now - _lastNoteTime) > TimeSpan.FromSeconds(50))
+        {
+            _lastNightNoteTime = now;
+            RaiseNote(string.Empty, Pick(Loc.NightSleepMessages), "sleepy");
+            return;
+        }
+
+        // 4.6 Music reaction note
+        if (IsAudioPlayingNow && !inDiscordCall &&
+            (now - _lastMusicNoteTime) > TimeSpan.FromMinutes(3) &&
+            (now - _lastNoteTime) > TimeSpan.FromSeconds(45) &&
+            _rng.NextDouble() < 0.08)
+        {
+            _lastMusicNoteTime = now;
+            RaiseNote(string.Empty, Pick(Loc.MusicMessages), "happy");
+            return;
+        }
+
         // 5. Random funny note pull-out (scheduled every ~35-80s!)
         if (now >= _nextRandomNoteTime)
         {
@@ -228,6 +254,62 @@ internal sealed class ActivityMonitor
             catch
             {
             }
+        }
+        return false;
+    }
+
+    private static bool IsOtherAudioPlaying()
+    {
+        try
+        {
+            var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+            if (enumerator.GetDefaultAudioEndpoint(EDataFlow.eRender, ERole.eMultimedia, out var device) != 0 || device == null)
+                return false;
+
+            Guid iid = typeof(IAudioSessionManager2).GUID;
+            if (device.Activate(ref iid, 0, IntPtr.Zero, out var obj) != 0 || obj is not IAudioSessionManager2 manager)
+                return false;
+
+            if (manager.GetSessionEnumerator(out var sessionEnum) != 0 || sessionEnum == null)
+                return false;
+
+            sessionEnum.GetCount(out int count);
+            for (int i = 0; i < count; i++)
+            {
+                if (sessionEnum.GetSession(i, out var session) != 0 || session == null)
+                    continue;
+
+                try
+                {
+                    if (session is not IAudioSessionControl2 session2)
+                        continue;
+
+                    session2.GetState(out var state);
+                    if (state != AudioSessionState.AudioSessionStateActive)
+                        continue;
+
+                    session2.GetProcessId(out uint pid);
+                    if (pid == 0) continue;
+
+                    using var p = Process.GetProcessById((int)pid);
+                    string pn = p.ProcessName;
+                    if (pn.Contains("discord", StringComparison.OrdinalIgnoreCase) ||
+                        pn.Equals("ClaudeDesktopPet", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    return true;
+                }
+                catch
+                {
+                }
+                finally
+                {
+                    Marshal.ReleaseComObject(session);
+                }
+            }
+        }
+        catch
+        {
         }
         return false;
     }
