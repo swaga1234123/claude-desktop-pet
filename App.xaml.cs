@@ -57,6 +57,25 @@ public partial class App : System.Windows.Application
         randomNoteItem.Click += (_, _) => _petWindow?.ShowRandomNoteNow();
         menu.Items.Add(randomNoteItem);
 
+        var snowItem = new Forms.ToolStripMenuItem(Loc.MenuThrowSnowball);
+        snowItem.Click += (_, _) => _petWindow?.ThrowSnowballNow();
+        menu.Items.Add(snowItem);
+
+        var trollItem = new Forms.ToolStripMenuItem(Loc.MenuTrollCursor);
+        trollItem.Click += (_, _) => _petWindow?.StealCursorNow();
+        menu.Items.Add(trollItem);
+
+        var sleepItem = new Forms.ToolStripMenuItem(Loc.MenuToggleSleep);
+        sleepItem.Click += (_, _) => _petWindow?.ToggleSleepMode();
+        menu.Items.Add(sleepItem);
+
+        var hatMenu = new Forms.ToolStripMenuItem(Loc.MenuHatStyle);
+        hatMenu.DropDownItems.Add(Loc.HatRed, null, (_, _) => _petWindow?.SetHatStyle("red"));
+        hatMenu.DropDownItems.Add(Loc.HatPurple, null, (_, _) => _petWindow?.SetHatStyle("purple"));
+        hatMenu.DropDownItems.Add(Loc.HatParty, null, (_, _) => _petWindow?.SetHatStyle("party"));
+        hatMenu.DropDownItems.Add(Loc.HatGlasses, null, (_, _) => _petWindow?.SetHatStyle("glasses"));
+        menu.Items.Add(hatMenu);
+
         menu.Items.Add(new Forms.ToolStripSeparator());
 
         var dcOpenItem = new Forms.ToolStripMenuItem(Loc.MenuTestDiscord);
