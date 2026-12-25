@@ -24,6 +24,14 @@ internal static class Loc
     // Menu items
     public static string MenuDropHat => T("Уронить шапочку", "Drop hat");
     public static string MenuOpenNotepad => T("Открыть блокнот (рандом)", "Pull out Notepad (random)");
+    public static string MenuThrowSnowball => T("Кинуть снежок", "Throw snowball");
+    public static string MenuTrollCursor => T("Украсть курсор", "Steal cursor");
+    public static string MenuToggleSleep => T("Сонный режим (вкл/выкл)", "Toggle sleep mode");
+    public static string MenuHatStyle => T("Гардероб", "Wardrobe");
+    public static string HatRed => T("Красная шапка", "Red Santa hat");
+    public static string HatPurple => T("Фиолетовая шапка", "Purple winter hat");
+    public static string HatParty => T("Праздничный колпак", "Party cone hat");
+    public static string HatGlasses => T("Крутые очки 😎", "Cool sunglasses 😎");
     public static string MenuTestDiscord => T("Тест: открыл Discord", "Test: opened Discord");
     public static string MenuTestDiscordCall => T("Тест: звонок в Discord", "Test: Discord call");
     public static string MenuAutoEvents => T("Авто-события", "Auto events");
@@ -47,6 +55,36 @@ internal static class Loc
     public static string SayWarm => T("ура! тепло!", "yay! warm!");
     public static string SayWait => T("погоди...", "hold on...");
     public static string SayHop => T("оп!", "yoink!");
+    public static string SayCatchMe => T("догони!", "catch me!");
+    public static string SaySnowball => T("лови!", "incoming!");
+    public static string SayVibing => T("качаю!", "vibing!");
+    public static string SaySleep => T("zZz", "zZz");
+
+    public static string[] MusicMessages => IsRussian
+        ? [
+            "норм трек!",
+            "что за кринж играет?",
+            "добавляй в плейлист",
+            "я тут вообще-то\nтанцую, смотри!"
+          ]
+        : [
+            "nice track!",
+            "what is this banger?",
+            "add this to the playlist",
+            "look at me dancing!"
+          ];
+
+    public static string[] NightSleepMessages => IsRussian
+        ? [
+            "иди спать уже",
+            "поздно уже,\nдавай на боковую",
+            "я устал...\nа ты ещё сидишь?"
+          ]
+        : [
+            "go to sleep already",
+            "it's late,\ntime for bed",
+            "I'm sleepy...\nwhy are you still up?"
+          ];
 
     public static string[] PetClickPhrases => IsRussian
         ? ["я крут", "ты лошара", "не тыкай", "хе-хе"]
