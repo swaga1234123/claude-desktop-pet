@@ -9,6 +9,7 @@ internal static class NativeMethods
     public const int WS_EX_TOOLWINDOW = 0x00000080;
     public const int WS_EX_NOACTIVATE = 0x08000000;
     public const int WS_EX_TRANSPARENT = 0x00000020;
+    public const int WS_EX_LAYERED = 0x00080000;
 
     [StructLayout(LayoutKind.Sequential)]
     public struct POINT
@@ -58,6 +59,13 @@ internal static class NativeMethods
     {
         int exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
         exStyle |= WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+        SetWindowLong(hwnd, GWL_EXSTYLE, exStyle);
+    }
+
+    public static void MakeClickThroughOverlay(IntPtr hwnd)
+    {
+        int exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
+        exStyle |= WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
         SetWindowLong(hwnd, GWL_EXSTYLE, exStyle);
     }
 
