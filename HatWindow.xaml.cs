@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
+using Color = System.Windows.Media.Color;
 
 namespace ClaudeDesktopPet;
 
@@ -22,10 +24,53 @@ public partial class HatWindow : Window
         NativeMethods.MakeToolWindow(hwnd);
     }
 
-    public void SetRotation(double angle)
+    public void SetHatStyle(string style)
     {
-        HatRotate.Angle = angle;
+        WinterHatGroup.Visibility = Visibility.Collapsed;
+        PartyHatGroup.Visibility = Visibility.Collapsed;
+        GlassesGroup.Visibility = Visibility.Collapsed;
+
+        switch (style)
+        {
+            case "purple":
+                WinterHatGroup.Visibility = Visibility.Visible;
+                ColorWinterHat(
+                    Color.FromRgb(139, 92, 246),
+                    Color.FromRgb(155, 115, 250),
+                    Color.FromRgb(196, 181, 253));
+                break;
+            case "party":
+                PartyHatGroup.Visibility = Visibility.Visible;
+                break;
+            case "glasses":
+                GlassesGroup.Visibility = Visibility.Visible;
+                break;
+            default:
+                WinterHatGroup.Visibility = Visibility.Visible;
+                ColorWinterHat(
+                    Color.FromRgb(217, 41, 41),
+                    Color.FromRgb(229, 57, 53),
+                    Color.FromRgb(235, 83, 83));
+                break;
+        }
     }
+
+    private void ColorWinterHat(Color main, Color tip, Color hi)
+    {
+        var bMain = new SolidColorBrush(main);
+        var bTip = new SolidColorBrush(tip);
+        var bHi = new SolidColorBrush(hi);
+        HatPart1.Fill = bMain;
+        HatPart2.Fill = bMain;
+        HatPart3.Fill = bMain;
+        HatPart4.Fill = bMain;
+        HatPart5.Fill = bTip;
+        HatPart6.Fill = bMain;
+        HatHi1.Fill = bHi;
+        HatHi2.Fill = bHi;
+    }
+
+    public void SetRotation(double angle) => HatRotate.Angle = angle;
 
     public void SetScale(double scaleX, double scaleY)
     {
@@ -39,9 +84,6 @@ public partial class HatWindow : Window
         HatShadow.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    /// <summary>
-    /// Visual center of the hat on screen in WPF DIP coordinates.
-    /// </summary>
     public System.Windows.Point CenterScreenPoint()
     {
         return new System.Windows.Point(Left + Width * 0.5, Top + Height - 18);
